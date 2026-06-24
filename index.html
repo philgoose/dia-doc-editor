@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>다이아커머스 업무 문서 생성기</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@700&display=swap');
+:root {
+  --navy: #14264A; --gold: #D4AF37; --mint: #2E8B57;
+}
+* { box-sizing: border-box; }
+body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: linear-gradient(135deg, #f8f9fc, #e9edf5); margin:0; }
+header { background: var(--navy); color:white; padding:30px 0; text-align:center; }
+h1 { font-family: 'Noto Serif KR', serif; font-size:36px; margin:0; }
+.container { max-width:1380px; margin:30px auto; padding:0 25px; display:flex; gap:25px; }
+.sidebar { width:310px; background:white; border-radius:16px; padding:25px; box-shadow:0 8px 25px rgba(0,0,0,0.08); height:fit-content; position:sticky; top:20px; }
+.main { flex:1; background:white; border-radius:16px; padding:35px; box-shadow:0 8px 25px rgba(0,0,0,0.08); }
+select, button { padding:12px 18px; border-radius:8px; margin:6px 0; width:100%; }
+button { font-weight:600; cursor:pointer; border:none; }
+.btn-primary { background:var(--navy); color:white; }
+.btn-gold { background:var(--gold); color:#14264A; }
+.output { border:2px solid #eee; border-radius:12px; padding:40px; background:#fff; min-height:680px; box-shadow:inset 0 0 20px rgba(0,0,0,0.03); }
+.editable { border:1px dashed #aaa; padding:12px; margin:12px 0; border-radius:8px; min-height:32px; }
+.editable:focus { outline:2px solid var(--gold); background:#fffef5; }
+.region-tag { padding:5px 14px; background:#f0e6d2; color:#5c4a1f; border-radius:20px; font-size:0.9em; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>다이아커머스 업무 문서 생성기</h1>
+  <p>고급 시계·주얼리 중계 전문 | 통관·회계·대리 업무 완비</p>
+</header>
+
+<div class="container">
+  <div class="sidebar">
+    <h3>🌏 지역</h3>
+    <select id="region">
+      <option value="전체">전체</option>
+      <option value="중국">🇨🇳 중국</option>
+      <option value="홍콩">🇭🇰 홍콩</option>
+      <option value="유럽">🇪🇺 유럽</option>
+    </select>
+
+    <h3>👔 직책</h3>
+    <div id="positions" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+
+    <h3>📋 업무</h3>
+    <select id="taskSelect"></select>
+
+    <h3>📄 문서 양식</h3>
+    <button class="btn-primary" onclick="generateDoc('sourcing')">🌍 소싱 보고서</button>
+    <button class="btn-primary" onclick="generateDoc('qc')">✅ 품질검수 보고서</button>
+    <button class="btn-primary" onclick="generateDoc('customs')">📦 통관 서류 양식</button>
+    <button class="btn-primary" onclick="generateDoc('accounting')">💰 회계 서류 양식</button>
+    <button class="btn-primary" onclick="generateDoc('sales')">📊 매출·주문 관리</button>
+    <button class="btn-primary" onclick="generateDoc('handover')">🔄 인수인계서</button>
+    <button class="btn-primary" onclick="generateDoc('instruction')">📝 업무 지시서</button>
+    <button class="btn-gold" onclick="generateDoc('report')">📋 종합 업무 보고서</button>
+  </div>
+
+  <div class="main">
+    <h2 id="docTitle">문서를 생성해주세요</h2>
+    <div id="output" class="output"></div>
+
+    <div style="text-align:center; margin-top:25px;">
+      <button class="btn-gold" onclick="downloadHTML()">💾 HTML 다운로드</button>
+      <button class="btn-primary" onclick="window.print()">🖨️ PDF 저장</button>
+      <button onclick="copyDoc()">📋 복사</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== 다이아커머스 전용 데이터 (이름 제거) ====================
+const staffData = {
+  "대표": { role: "대표이사", tasks: [
+    {title: "브랜드 공급 정책 검토", category: "경영", desc: "가격 인상, 판매 제한, 인기 상품 수급 현황", region:"홍콩,유럽"},
+    {title: "자사몰 디벨롭 상의", category: "마케팅", desc: "시계·주얼리 카테고리 구성 및 이벤트 기획", region:"전체"}
+  ]},
+  "팀장": { role: "팀장", tasks: [
+    {title: "통관 서류 및 인보이스 검토", category: "통관", desc: "유니패스 통관 및 고가 시계 인보이스 관리", region:"홍콩,유럽"},
+    {title: "환불 및 보상금 지급 관리", category: "정산", desc: "고객 환불 및 A/S 보상금 처리", region:"전체"}
+  ]},
+  "실장": { role: "실장", tasks: [
+    {title: "유럽·홍콩 거래처 소통", category: "영업", desc: "까르띠에, 롤렉스 등 브랜드 공급처 협상", region:"유럽,홍콩"},
+    {title: "중국 공급처 샘플 발주", category: "소싱", desc: "시계 부품 및 액세서리 샘플 검토", region:"중국"}
+  ]},
+  "대리": { role: "대리", tasks: [
+    {title: "주문 및 CS 관리", category: "운영", desc: "고객 주문 접수, 배송 관리, CS 응대", region:"전체"},
+    {title: "재고 관리 및 입고 검수", category: "운영", desc: "시계·주얼리 재고 확인 및 입고 검수", region:"전체"},
+    {title: "매출 일일 보고", category: "정산", desc: "당일 매출 집계 및 보고", region:"전체"}
+  ]},
+  "주임": { role: "주임", tasks: [
+    {title: "럭셔리 트렌드 시장 조사", category: "기획", desc: "까르띠에, 롤렉스, 에르메스 등 트렌드 분석", region:"전체"}
+  ]},
+  "디자이너": { role: "웹디자이너", tasks: [
+    {title: "명품 상세페이지 제작", category: "디자인", desc: "고급 시계·주얼리 상세페이지 및 배너 제작", region:"전체"}
+  ]}
+};
+
+let currentPos = "";
+
+function renderPositions() {
+  const div = document.getElementById("positions");
+  div.innerHTML = "";
+  Object.keys(staffData).forEach(name => {
+    const btn = document.createElement("button");
+    btn.style = "padding:10px 16px; margin:4px; border-radius:25px; border:none; background:#2C4670; color:white;";
+    btn.textContent = name;
+    btn.onclick = () => selectPosition(name);
+    div.appendChild(btn);
+  });
+}
+
+function selectPosition(name) {
+  currentPos = name;
+  document.querySelectorAll('#positions button').forEach(b => {
+    b.style.background = (b.textContent === name ? '#F3B94D' : '#2C4670');
+  });
+
+  const select = document.getElementById("taskSelect");
+  select.innerHTML = `<option value="">업무 선택</option>`;
+  staffData[name].tasks.forEach((task, i) => {
+    const opt = document.createElement("option");
+    opt.value = i;
+    opt.textContent = `[${task.region}] ${task.title}`;
+    select.appendChild(opt);
+  });
+}
+
+function generateDoc(type) {
+  if (!currentPos) return alert("직책을 선택해주세요.");
+  const idx = document.getElementById("taskSelect").value;
+  if (idx === "") return alert("업무를 선택해주세요.");
+
+  const task = staffData[currentPos].tasks[idx];
+  const today = new Date().toLocaleDateString('ko-KR', {year:'numeric', month:'long', day:'numeric'});
+
+  let html = `<p style="text-align:right;"><strong>작성일:</strong> ${today}</p><span class="region-tag">${task.region}</span><hr>`;
+
+  if (type === "sourcing") {
+    html += `
+      <h2 style="text-align:center; color:var(--navy);">🌍 명품 소싱 보고서</h2>
+      <h3>1. 소싱 개요</h3><div class="editable" contenteditable="true">${task.desc}</div>
+      <h3>2. 공급처 정보</h3><div class="editable" contenteditable="true">국가: ${task.region}<br>브랜드: (Cartier, Rolex, Hermes 등)</div>
+      <h3>3. 가격 조건 및 샘플 결과</h3><div class="editable" contenteditable="true"></div>`;
+  } else if (type === "qc") {
+    html += `
+      <h2 style="text-align:center; color:var(--navy);">✅ 품질 검수 보고서</h2>
+      <h3>검수 대상</h3><div class="editable" contenteditable="true">${task.title}</div>
+      <h3>검수 항목 (시계·주얼리)</h3><div class="editable" contenteditable="true">무브먼트 / 케이스 / 다이아 / 마감 / 인증서</div>`;
+  } else if (type === "customs") {
+    html += `
+      <h2 style="text-align:center; color:var(--navy);">📦 통관 서류 양식</h2>
+      <h3>Commercial Invoice (상업송장)</h3><div class="editable" contenteditable="true">Seller:<br>Buyer:<br>Invoice No:<br>Description: 고급 시계/주얼리<br>Value: USD</div>
+      <h3>Packing List</h3><div class="editable" contenteditable="true"></div>
+      <h3>Certificate of Origin / Authenticity</h3><div class="editable" contenteditable="true"></div>`;
+  } else if (type === "accounting") {
+    html += `
+      <h2 style="text-align:center; color:var(--navy);">💰 회계 서류 양식</h2>
+      <h3>입출금 내역</h3><div class="editable" contenteditable="true">날짜 | 항목 | 입금 | 출금 | 잔액</div>
+      <h3>매출 정산 보고</h3><div class="editable" contenteditable="true">기간:<br>총 매출:<br>환불액:<br>순매출:</div>
+      <h3>비용 지출 증빙</h3><div class="editable" contenteditable="true"></div>`;
+  } else if (type === "sales") {
+    html += `
+      <h2 style="text-align:center; color:var(--navy);">📊 매출·주문 관리 보고서</h2>
+      <h3>당일 주문 현황</h3><div class="editable" contenteditable="true"></div>
+      <h3>고객 CS 현황</h3><div class="editable" contenteditable="true"></div>
+      <h3>재고 현황</h3><div class="editable" contenteditable="true"></div>`;
+  } else if (type === "handover") {
+    html += `
+      <h2 style="text-align:center; color:var(--navy);">🔄 인수인계서</h2>
+      <h3>인계 업무</h3><div class="editable" contenteditable="true">${task.title}</div>
+      <h3>진행 현황 및 주의사항</h3><div class="editable" contenteditable="true">고가 상품 보관 / 인증서 관리</div>`;
+  } else if (type === "instruction") {
+    html += `
+      <h2 style="text-align:center; color:var(--navy);">📝 업무 지시서</h2>
+      <h3>지시 내용</h3><div class="editable" contenteditable="true">${task.desc}</div>
+      <h3>완료 기준 및 기한</h3><div class="editable" contenteditable="true"></div>`;
+  } else {
+    html += `
+      <h2 style="text-align:center; color:var(--navy);">📋 종합 업무 보고서</h2>
+      <h3>업무 개요</h3><div class="editable" contenteditable="true">${task.desc}</div>
+      <h3>진행 현황</h3><div class="editable" contenteditable="true"></div>`;
+  }
+
+  document.getElementById("output").innerHTML = html;
+  document.getElementById("docTitle").textContent = `${currentPos} — ${task.title}`;
+}
+
+function downloadHTML() {
+  const content = document.getElementById("output").innerHTML;
+  const full = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>다이아커머스 문서</title><style>body{font-family:'Noto Sans KR',sans-serif;padding:50px;line-height:1.8;}</style></head><body>${content}</body></html>`;
+  const blob = new Blob([full], {type:'text/html'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `다이아커머스_${currentPos}_${new Date().toISOString().slice(0,10)}.html`;
+  a.click();
+}
+
+function copyDoc() {
+  navigator.clipboard.writeText(document.getElementById("output").innerText).then(() => alert("복사되었습니다."));
+}
+
+renderPositions();
+</script>
+</body>
+</html>
