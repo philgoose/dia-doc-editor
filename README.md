@@ -7,3 +7,31 @@
 
 고객별 템플릿의 소스는 원본 그대로 보존합니다.
 
+## 2026-12-28 · 사용자 중심 개선
+
+지역·직책·업무에 맞는 가상 문서 초안을 작성합니다.
+
+**[사용 안내 및 직접 검수 도구 열기](guide.html)** — 단계별 시나리오, 검수 체크리스트, 검수 TXT 내려받기.
+
+### 실제 사용 흐름
+1. 업무 종류 선택
+2. 소싱/검수 보고 양식 확인
+3. 가상 공급처와 조건 기입
+4. 복사/저장
+
+### 검수할 항목
+- [ ] 양식 선택
+- [ ] 입력 이스케이프
+- [ ] 출력 확인
+- [ ] 장문 레이아웃
+
+### 사용 범위
+특정 조직의 내부 자료나 실제 공급처 정보를 입력하지 않습니다.
+
+### UI/UX 참고 자료
+- [Primer CSS](https://github.com/primer/css) — 디자인 토큰과 명확한 컨트롤 계층 참고 (MIT).
+- [Tabler](https://github.com/tabler/tabler) — 반응형 대시보드·카드·상태 표시 패턴 참고.
+- [W3C WCAG 2.2: Focus Visible](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible), [Target Size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum) — 키보드 초점과 조작 대상 크기 참고.
+
+위 자료의 설계 원칙만 참고하여 자체 코드를 작성했으며 원본 UI·이미지·라이브러리 코드의 복제나 새로운 외부 의존성 추가는 하지 않았습니다.
+
